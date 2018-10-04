@@ -2,7 +2,9 @@ Welcome to the SIM800H wiki!
 
 Example: Sendig file to the server
 
+    
   Serial3.setup(9600,{rx:P0, tx: P1});
+
   var at = require('AT').connect(Serial3);
   var ftp = "";
   var user = "";       
@@ -14,23 +16,47 @@ Example: Sendig file to the server
   var APN = "internet.beeline.ru";
   var user = "beeline";
   var password = "beeline";
-  var sim = require('SIM800H').connect(Serial3, P5, function(err){
-  if(err) throw err;
-  sim.connect(APN, user, password, function(err) {
-    if (err) throw err;
-  sim.getIP(function(err, ip) {
-      if (err) throw err;
-      console.log('IP:' + ip);
-  sim.ftpConnect(ftp, user, password, function(err){
-  if (err) throw err;
-    sim.ftpPutPathName(dir, fileName, function(err){
-      if(err) throw err;
-      sim.ftpPut(maxByte, data, function(err){
-        if(err) throw err;
-      });
-      });
-      });
+
+  var sim = require('SIM800H').connect(Serial3, P5, function(connectionError){
+    checkErr(connectionError);
+    connectToSim(function(){
+      getIP(function(){
+        ftpConnect(function(){
+          putDataToFtp(maxByte, data);
+        })
+      })
     });
   });
-});
+
+  function connectToSim(callback){
+    sim.connect(APN, user, password, function(err) {
+      checkErr(err);
+      callback();
+    });
+  }
+
+  function getIP(callback){
+    sim.getIP(function(err, ip) {
+      checkErr(err);
+      console.log('IP:' + ip);
+      callback();
+    });
+  }
+
+  function ftpConnect(callback){
+    sim.ftpConnect(ftp, user, password, function(err){
+      checkErr(err);
+      callback();
+    });
+  }
+
+  function putDataToFtp(_maxByte, _data){
+    sim.ftpPut(_maxByte, _data, function(err){
+      checkErr(err);
+    });
+  }
+
+  function checkErr(err){
+    if(err) throw err;
+  }
 
